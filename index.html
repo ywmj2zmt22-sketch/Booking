@@ -126,7 +126,7 @@ td.act button{min-height:36px;padding:0 10px;font-size:14px}
 <script>
 {
 /* ▼▼ Paste your Google Apps Script web app URL here (it ends in /exec) ▼▼ */
-const API_URL = 'PASTE_YOUR_WEB_APP_URL_HERE';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwqQS6jaiZv9FNsginNXChTyiYVqNezWgQXq2aeD9bVrvyXkTLOEqaHQaw3tkaIytKXSQ/exec';
 /* ▲▲ ------------------------------------------------------------------ ▲▲ */
 
 const $=id=>document.getElementById(id);
@@ -138,7 +138,11 @@ let rows=[],dietCounts={},editing=null,loaded=false,busy=false;
 let mine={};try{mine=JSON.parse(localStorage.getItem('mealBookings')||'{}')}catch(e){}
 const saveMine=()=>{try{localStorage.setItem('mealBookings',JSON.stringify(mine))}catch(e){}};
 const status=t=>{$('status').textContent=t||''};
-const configured=/^https:\/\/script\.google(usercontent)?\.com\//.test(API_URL);
+const URL_OK=/^https:\/\/script\.google\.com\/.+\/exec$/.test(API_URL.trim());
+const configured=URL_OK;
+const setupMsg=API_URL.includes('PASTE_YOUR')
+ ?'Setup needed: the web app URL hasn’t been added to API_URL in index.html yet (or GitHub is still showing the old version).'
+ :'Setup needed: API_URL in index.html isn’t a web app URL. It should start with https://script.google.com/ and end with /exec. Currently: '+API_URL.slice(0,80);
 
 const views=['book','guests','kitchen'];
 function route(){let v=location.hash.slice(1);if(!views.includes(v))v='book';
@@ -175,16 +179,16 @@ function render(){
 }
 
 async function load(){
- if(!configured){status('Setup needed: paste your Google Apps Script web app URL into API_URL in index.html.');return}
- try{const r=await fetch(API_URL,{cache:'no-store'});const j=await r.json();if(!j.ok)throw new Error(j.error);
+ if(!configured){status(setupMsg);return}
+ try{const r=await fetch(API_URL.trim(),{cache:'no-store'});const j=await r.json();if(!j.ok)throw new Error(j.error);
   S={...S,...j.settings};rows=j.bookings||[];dietCounts=j.dietCounts||{};
   for(const id in mine)if(!rows.some(r=>r.id===id))delete mine[id];saveMine();
   loaded=true;renderMenu();renderHead();
   status(S.open||editing?'':'Bookings are now closed.');render();
- }catch(e){status(loaded?'Couldn’t refresh the list. It may be out of date.':'Couldn’t load the bookings. Check your connection and refresh the page.')}
+ }catch(e){status(loaded?'Couldn’t refresh the list. It may be out of date.':'Couldn’t load the bookings. Check the web app is deployed with “Who has access: Anyone”, then refresh the page.')}
 }
 
-async function post(body){const r=await fetch(API_URL,{method:'POST',body:JSON.stringify(body)});const j=await r.json();if(!j.ok)throw new Error(j.error||'Something went wrong.');return j}
+async function post(body){const r=await fetch(API_URL.trim(),{method:'POST',body:JSON.stringify(body)});const j=await r.json();if(!j.ok)throw new Error(j.error||'Something went wrong.');return j}
 
 function fillForm(d){$('name').value=d?.name||'';$('notes').value=d?.notes||'';
  COURSES.forEach(k=>$('o-'+k).querySelectorAll('input').forEach(i=>i.checked=!!d&&i.value===d[k]));
