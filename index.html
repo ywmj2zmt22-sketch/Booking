@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Group meal booking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16080b);--ink:light-dark(#22161a,#f6ecee);--mut:light-dark(#6d5a60,#bfa9af);--wine:light-dark(#7a1f2b,#5a1520);--gold:#e2a422;--line:light-dark(#eadde0,#3a2228);--card:light-dark(#fbf6f7,#22101a)}
+@supports not (color:light-dark(#fff,#000)){:root{--bg:#fff;--ink:#22161a;--mut:#6d5a60;--wine:#7a1f2b;--line:#eadde0;--card:#fbf6f7}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{min-height:44px;border-radius:10px;border:0;padding:0 18px;cursor:pointer;font-weight:700}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.scroll{overflow-x:auto}
+.note{font-size:13px;color:var(--mut);margin:6px 0 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:var(--wine);color:#fff;padding:28px 0 30px}
+header h1{font-size:clamp(34px,6vw,52px)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:10px;color:#f3dfe3}
+.meta b{color:#fff;font-weight:500}
+.seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(26px,1fr));gap:8px;margin-top:22px;max-width:760px}
+.seat{aspect-ratio:1;border-radius:50%;border:2px solid rgba(255,255,255,.45);transition:background .3s}
+.seat.on{background:var(--gold);border-color:var(--gold);box-shadow:inset 0 0 0 4px var(--wine)}
+.count{margin-top:16px;font-size:19px}
+.count strong{font-family:"DM Serif Display",serif;font-size:34px;font-weight:400;color:var(--gold)}
+
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:4px}
+nav a{padding:14px;color:var(--mut);text-decoration:none;font-weight:500;border-bottom:3px solid transparent;flex:none}
+nav a[aria-current]{color:var(--ink);border-color:var(--wine)}
+#status{margin:14px 0 0;padding:10px 14px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+#status:empty{display:none}
+
+section{padding:26px 0 40px}
+section[hidden]{display:none}
+h2{font-size:32px;margin-bottom:6px}
+form{display:grid;gap:18px;max-width:720px;margin-top:16px}
+label{font-weight:500;display:grid;gap:6px}
+input,textarea{width:100%;min-height:44px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.course{border:1.5px solid var(--line);border-radius:14px;padding:12px 16px 14px;margin:0}
+.course legend{font-family:"DM Serif Display",serif;font-size:22px;padding:0 6px}
+.opts{display:grid;gap:6px}
+.opt{display:flex;gap:10px;align-items:center;font-weight:400;padding:8px 10px;border-radius:10px;cursor:pointer}
+.opt:has(input:checked){background:var(--card);outline:2px solid var(--wine)}
+.opt input,.chips input{width:20px;height:20px;min-height:0;accent-color:var(--wine);flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{display:flex;align-items:center;gap:8px;font-weight:400;border:1.5px solid var(--line);border-radius:99px;padding:6px 14px;min-height:44px;cursor:pointer}
+.chips label:has(input:checked){border-color:var(--wine);background:var(--card)}
+.go{background:var(--wine);color:#fff;justify-self:start;padding:0 26px}
+.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.done{background:var(--card);border-left:5px solid var(--gold);padding:12px 16px;border-radius:8px}
+
+table{width:100%;border-collapse:collapse;margin-top:14px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:500}
+td.act{white-space:nowrap;text-align:right}
+td.act button{min-height:36px;padding:0 10px;font-size:14px}
+.empty{color:var(--mut);padding:18px 0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;margin-top:16px}
+.k h3{font-size:22px;margin:0 0 8px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin-bottom:10px}
+.bar i{grid-column:1/-1;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.bar i b{display:block;height:100%;background:var(--wine)}
+.bar span:last-of-type{font-weight:700}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1 id="title">Group meal</h1>
+    <div class="meta"><span>When: <b id="when">…</b></span><span id="venueWrap">Where: <b id="venue">…</b></span><span id="closesWrap">Book by: <b id="closes">…</b></span></div>
+    <div class="seats" id="seats" aria-hidden="true"></div>
+    <div class="count" aria-live="polite"><strong id="taken">0</strong> of <span id="cap">50</span> places booked <span id="wait"></span></div>
+  </div>
+</header>
+
+<nav><div class="wrap scroll"><a href="#book">Book a place</a><a href="#guests">Guest list</a><a href="#kitchen">Menu totals</a></div></nav>
+
+<main class="wrap">
+<p id="status" role="status">Loading bookings…</p>
+
+<section id="book">
+  <h2 id="formTitle">Book a place</h2>
+  <p class="note">Your name and menu choices appear on the guest list. Dietary details go only to the organiser.</p>
+  <p class="done" id="msg" hidden></p>
+  <form id="f" autocomplete="off">
+    <label>Your name<input id="name" required maxlength="80"></label>
+    <fieldset class="course"><legend>Starter</legend><div class="opts" id="o-starter"></div></fieldset>
+    <fieldset class="course"><legend>Main</legend><div class="opts" id="o-main"></div></fieldset>
+    <fieldset class="course"><legend>Dessert</legend><div class="opts" id="o-dessert"></div></fieldset>
+    <div><div style="font-weight:500;margin-bottom:6px">Dietary needs</div><div class="chips" id="diet"></div></div>
+    <label>Anything else the kitchen should know?<textarea id="notes" rows="2" maxlength="300" style="min-height:70px"></textarea></label>
+    <div class="row"><button class="go" id="submit" type="submit" disabled>Book my place</button><button class="ghost" id="cancelEdit" type="button" hidden>Cancel edit</button></div>
+  </form>
+</section>
+
+<section id="guests" hidden>
+  <div class="row" style="justify-content:space-between"><h2>Guest list</h2><input id="q" type="search" placeholder="Search names" style="max-width:260px"></div>
+  <table class="stack"><thead><tr><th>#</th><th>Name</th><th>Starter</th><th>Main</th><th>Dessert</th><th></th></tr></thead><tbody id="list"></tbody></table>
+  <h3 style="font-size:24px;margin-top:30px" id="wlHead" hidden>Waiting list</h3>
+  <table class="stack" id="wlTable" hidden><thead><tr><th>#</th><th>Name</th><th>Starter</th><th>Main</th><th>Dessert</th><th></th></tr></thead><tbody id="wlist"></tbody></table>
+</section>
+
+<section id="kitchen" hidden>
+  <div class="row" style="justify-content:space-between"><h2>Menu totals</h2><button class="ghost" id="copy" type="button">Copy summary</button></div>
+  <p class="note">Confirmed places only. The waiting list isn't counted.</p>
+  <div class="grid3" id="totals"></div>
+  <h3 style="font-size:22px;margin:28px 0 8px">Dietary needs</h3>
+  <div id="dietTotals"></div>
+  <p class="note">Names and notes for dietary needs are in the organiser's spreadsheet.</p>
+</section>
+</main>
+
+<script>
+{
+/* ▼▼ Paste your Google Apps Script web app URL here (it ends in /exec) ▼▼ */
+const API_URL = 'PASTE_YOUR_WEB_APP_URL_HERE';
+/* ▲▲ ------------------------------------------------------------------ ▲▲ */
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DIETS=['Vegetarian','Vegan','Gluten free','Dairy free','Nut allergy','Halal'];
+const COURSES=['starter','main','dessert'];
+let S={title:'Group meal',when:'',venue:'',closes:'',capacity:50,open:false,starter:[],main:[],dessert:[]};
+let rows=[],dietCounts={},editing=null,loaded=false,busy=false;
+let mine={};try{mine=JSON.parse(localStorage.getItem('mealBookings')||'{}')}catch(e){}
+const saveMine=()=>{try{localStorage.setItem('mealBookings',JSON.stringify(mine))}catch(e){}};
+const status=t=>{$('status').textContent=t||''};
+const configured=/^https:\/\/script\.google(usercontent)?\.com\//.test(API_URL);
+
+const views=['book','guests','kitchen'];
+function route(){let v=location.hash.slice(1);if(!views.includes(v))v='book';
+ views.forEach(x=>$(x).hidden=x!==v);document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v))}
+addEventListener('hashchange',route);route();
+
+$('diet').innerHTML=DIETS.map(d=>`<label><input type="checkbox" value="${esc(d)}">${esc(d)}</label>`).join('');
+
+let menuKey='';
+function renderMenu(){const key=JSON.stringify([S.starter,S.main,S.dessert]);if(key===menuKey)return;menuKey=key;
+ COURSES.forEach(c=>{const box=$('o-'+c);const cur=box.querySelector('input:checked')?.value;
+  box.innerHTML=S[c].map((d,i)=>`<label class="opt"><input type="radio" name="${c}" value="${esc(d)}" ${i===0?'required':''}>${esc(d)}</label>`).join('')||'<span class="note">No options yet</span>';
+  if(cur)box.querySelectorAll('input').forEach(r=>{if(r.value===cur)r.checked=true})})}
+function renderHead(){$('title').textContent=S.title;$('when').textContent=S.when;$('venue').textContent=S.venue;$('venueWrap').hidden=!S.venue;
+ $('closes').textContent=S.closes;$('closesWrap').hidden=!S.closes;$('cap').textContent=S.capacity;document.title=S.title||'Group meal booking'}
+
+function rowHtml(r,n){const own=mine[r.id];
+ return `<tr><td>${n}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.starter)}</td><td>${esc(r.main)}</td><td>${esc(r.dessert)}</td><td class="act">${own?`<button class="ghost" data-e="${esc(r.id)}">Edit</button> <button class="ghost" data-d="${esc(r.id)}">Remove</button>`:''}</td></tr>`}
+
+function render(){
+ const c=rows.slice(0,S.capacity),w=rows.slice(S.capacity),q=$('q').value.trim().toLowerCase(),f=r=>!q||String(r.name).toLowerCase().includes(q);
+ $('seats').innerHTML=Array.from({length:Math.min(S.capacity,200)},(_,i)=>`<div class="seat${i<c.length?' on':''}"></div>`).join('');
+ $('taken').textContent=c.length;$('wait').textContent=w.length?`· ${w.length} on the waiting list`:'';
+ $('list').innerHTML=c.map((r,i)=>f(r)?rowHtml(r,i+1):'').join('')||`<tr><td colspan="6" class="empty">${loaded?'No bookings yet.':'Loading…'}</td></tr>`;
+ $('wlHead').hidden=$('wlTable').hidden=!w.length;$('wlist').innerHTML=w.map((r,i)=>f(r)?rowHtml(r,i+1):'').join('');
+ $('totals').innerHTML=COURSES.map(k=>{const m={};S[k].forEach(d=>m[d]=0);c.forEach(r=>{if(r[k])m[r[k]]=(m[r[k]]||0)+1});
+  const max=Math.max(1,...Object.values(m));
+  return `<div class="k"><h3>${k[0].toUpperCase()+k.slice(1)}s</h3>${Object.entries(m).map(([d,n])=>`<div class="bar"><span>${esc(d)}</span><span>${n}</span><i><b style="width:${n/max*100}%"></b></i></div>`).join('')}</div>`}).join('');
+ const de=Object.entries(dietCounts);
+ $('dietTotals').innerHTML=de.length?de.map(([d,n])=>`<div class="bar" style="max-width:420px"><span>${esc(d)}</span><span>${n}</span></div>`).join(''):'<p class="note">None noted yet.</p>';
+ const full=c.length>=S.capacity&&!editing;
+ $('submit').textContent=busy?'Saving…':editing?'Save changes':full?'Join the waiting list':'Book my place';
+ $('submit').disabled=busy||!loaded||(!S.open&&!editing);
+}
+
+async function load(){
+ if(!configured){status('Setup needed: paste your Google Apps Script web app URL into API_URL in index.html.');return}
+ try{const r=await fetch(API_URL,{cache:'no-store'});const j=await r.json();if(!j.ok)throw new Error(j.error);
+  S={...S,...j.settings};rows=j.bookings||[];dietCounts=j.dietCounts||{};
+  for(const id in mine)if(!rows.some(r=>r.id===id))delete mine[id];saveMine();
+  loaded=true;renderMenu();renderHead();
+  status(S.open||editing?'':'Bookings are now closed.');render();
+ }catch(e){status(loaded?'Couldn’t refresh the list. It may be out of date.':'Couldn’t load the bookings. Check your connection and refresh the page.')}
+}
+
+async function post(body){const r=await fetch(API_URL,{method:'POST',body:JSON.stringify(body)});const j=await r.json();if(!j.ok)throw new Error(j.error||'Something went wrong.');return j}
+
+function fillForm(d){$('name').value=d?.name||'';$('notes').value=d?.notes||'';
+ COURSES.forEach(k=>$('o-'+k).querySelectorAll('input').forEach(i=>i.checked=!!d&&i.value===d[k]));
+ $('diet').querySelectorAll('input').forEach(i=>i.checked=!!d&&(d.diet||[]).includes(i.value))}
+function endEdit(){editing=null;fillForm(null);$('cancelEdit').hidden=true;$('formTitle').textContent='Book a place'}
+
+$('f').addEventListener('submit',async e=>{e.preventDefault();if(busy)return;
+ const g=k=>$('o-'+k).querySelector('input:checked')?.value||'';
+ const data={name:$('name').value.trim(),starter:g('starter'),main:g('main'),dessert:g('dessert'),
+  diet:[...$('diet').querySelectorAll('input:checked')].map(i=>i.value),notes:$('notes').value.trim()};
+ if(!data.name)return;
+ busy=true;render();
+ try{
+  if(editing){await post({action:'edit',id:editing,token:mine[editing].token,data});mine[editing].data=data;showMsg(`Updated the booking for ${data.name}.`)}
+  else{const j=await post({action:'book',data});mine[j.id]={token:j.token,data};
+   showMsg(j.waiting?`Thanks ${data.name}, you’re number ${j.position-S.capacity} on the waiting list.`:`Thanks ${data.name}, your place is booked.`)}
+  saveMine();endEdit();
+ }catch(err){status(err.message)}
+ busy=false;await load();render()});
+function showMsg(t){$('msg').textContent=t;$('msg').hidden=false;status('')}
+
+$('cancelEdit').addEventListener('click',()=>{endEdit();render()});
+document.addEventListener('click',async e=>{const b=e.target.closest('button[data-e],button[data-d]');if(!b)return;
+ const id=b.dataset.e||b.dataset.d,own=mine[id];if(!own)return;
+ if(b.dataset.e){editing=id;fillForm(own.data);$('formTitle').textContent='Edit your booking';$('cancelEdit').hidden=false;$('msg').hidden=true;location.hash='book';render();$('name').focus();return}
+ if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirm remove';setTimeout(()=>{b.dataset.c='';b.textContent='Remove'},4000);return}
+ b.disabled=true;
+ try{await post({action:'remove',id,token:own.token});delete mine[id];saveMine();showMsg('Booking removed.')}catch(err){status(err.message)}
+ await load()});
+$('q').addEventListener('input',render);
+
+$('copy').addEventListener('click',async()=>{const c=rows.slice(0,S.capacity);
+ const lines=[`${S.title} — ${S.when}`,`${c.length} confirmed places`,''];
+ COURSES.forEach(k=>{lines.push(k.toUpperCase()+'S');const m={};c.forEach(r=>{if(r[k])m[r[k]]=(m[r[k]]||0)+1});Object.entries(m).forEach(([d,n])=>lines.push(`  ${n} × ${d}`));lines.push('')});
+ const de=Object.entries(dietCounts);if(de.length){lines.push('DIETARY');de.forEach(([d,n])=>lines.push(`  ${n} × ${d}`))}
+ try{await navigator.clipboard.writeText(lines.join('\n'));$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy blocked'}setTimeout(()=>$('copy').textContent='Copy summary',2000)});
+
+render();load();
+setInterval(()=>{if(!document.hidden&&!busy)load()},30000);
+}
+</script>
+</body>
+</html>
